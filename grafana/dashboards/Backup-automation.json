@@ -15,13 +15,292 @@
       }
     ]
   },
-  "description": "Sauvegardes de configuration et suivi des scripts d'automatisation, tous routeurs",
+  "description": "Différences entre les sauvegardes quotidiennes de configuration des routeurs",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": 29,
-  "links": [],
+  "id": 44,
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "noc"
+      ],
+      "targetBlank": false,
+      "title": "Dashboard NOC",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
   "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Nombre de jours où le fichier était vide/tronqué ou a perdu plus de la moitié de sa taille.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 10,
+          "min": 0,
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "id": 3,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"status\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> filter(fn: (r) => r._value == \"suspect\")\n  |> group()\n  |> count()",
+          "refId": "A"
+        }
+      ],
+      "title": "Sauvegardes suspectes",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Part des jours analysés où la config a changé, sur la période affichée.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"changed\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group()\n  |> mean()\n  |> map(fn: (r) => ({_value: r._value * 100.0}))",
+          "refId": "A"
+        }
+      ],
+      "title": "Jours avec changement (%)",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Nombre de jours écoulés depuis le dernier jour où la config a changé (sur 90 jours).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 90,
+          "min": 0,
+          "noValue": "Aucun en 90 j",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: j"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"changed\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> filter(fn: (r) => r._value == 1)\n  |> keep(columns: [\"_time\"])\n  |> group()\n  |> max(column: \"_time\")\n  |> map(fn: (r) => ({_value: float(v: int(v: now()) - int(v: r._time)) / 86400000000000.0}))",
+          "refId": "A"
+        }
+      ],
+      "title": "Jours depuis le dernier changement",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Plus grand nombre de jours entre deux sauvegardes analysées. Au-dessus de 1, il manque des sauvegardes.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 14,
+          "min": 0,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "suffix: j"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"days_between\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group()\n  |> max()",
+          "refId": "A"
+        }
+      ],
+      "title": "Plus grand écart entre sauvegardes",
+      "type": "gauge"
+    },
     {
       "datasource": {
         "type": "influxdb",
@@ -75,12 +354,12 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 5,
+        "h": 2,
         "w": 3,
         "x": 0,
-        "y": 0
+        "y": 3
       },
-      "id": 5,
+      "id": 26,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
@@ -117,271 +396,6 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
-      "description": "Nombre de sauvegardes en échec dans les dernières 24 h. Affiche 0 aussi quand aucun point d'échec n'a été écrit : backup.py doit écrire un point success=0 pour un routeur injoignable.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "noValue": "0",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 3,
-        "x": 3,
-        "y": 0
-      },
-      "id": 3,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "fg2h4oo9wupdsa"
-          },
-          "query": "from(bucket: \"network\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"backup_status\" and r._field =~ /success|status|^ok$/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> filter(fn: (r) => r._value < 1.0)\n  |> group()\n  |> count()\n  |> map(fn: (r) => ({_value: float(v: r._value)}))",
-          "refId": "A"
-        }
-      ],
-      "title": "Échecs (24 h)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "default": true,
-        "type": "influxdb",
-        "uid": "fg2h4oo9wupdsa"
-      },
-      "description": "Temps écoulé depuis le dernier point backup_status. Le cron tourne à 02h30 : orange au-delà de 26 h, rouge au-delà de 50 h.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 31,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "stepBefore",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 6,
-        "y": 0
-      },
-      "id": 4,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "hidden",
-          "placement": "right",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "fg2h4oo9wupdsa"
-          },
-          "query": "from(bucket: \"network\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"backup_status\" and r._field =~ /success|status|^ok$/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> filter(fn: (r) => r._value >= 1.0)\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, ts: int(v: r._time)}))\n  |> aggregateWindow(every: 1h, fn: last, column: \"ts\", createEmpty: true)\n  |> fill(column: \"ts\", usePrevious: true)\n  |> filter(fn: (r) => exists r.ts)\n  |> map(fn: (r) => ({_time: r._time, _value: float(v: int(v: r._time) - r.ts) / 3600000000000.0}))",
-          "refId": "A"
-        }
-      ],
-      "title": "Dernier backup (il y a)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "default": true,
-        "type": "influxdb",
-        "uid": "fg2h4oo9wupdsa"
-      },
-      "description": "Nombre de sauvegardes réussies et en échec par jour, tous routeurs sélectionnés. Le panneau force une période de 7 jours quelle que soit la période du dashboard.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "fillOpacity": 80,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineWidth": 1,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 15,
-        "y": 0
-      },
-      "id": 6,
-      "options": {
-        "barRadius": 0,
-        "barWidth": 0.97,
-        "fullHighlight": false,
-        "groupWidth": 0.7,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "orientation": "auto",
-        "showValue": "auto",
-        "stacking": "none",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "fg2h4oo9wupdsa"
-          },
-          "query": "import \"timezone\"\n\noption location = timezone.location(name: \"Indian/Antananarivo\")\n\nfrom(bucket: \"network\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"backup_status\" and r._field =~ /success|status|^ok$/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> filter(fn: (r) => r._value >= 1.0)\n  |> group()\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: true)\n  |> fill(column: \"_value\", value: 0)",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "fg2h4oo9wupdsa"
-          },
-          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"backup_status\" and r._field =~ /success|status|^ok$/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> filter(fn: (r) => r._value < 1.0)\n  |> group()\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)",
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "7d",
-      "title": "Historique des sauvegardes (7 jours, par jour)",
-      "type": "barchart"
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "fg2h4oo9wupdsa"
-      },
       "description": "Routeurs dont la dernière sauvegarde a réussi il y a moins de 26 h, sur le nombre de routeurs vus dans backup_status depuis 7 jours.",
       "fieldConfig": {
         "defaults": {
@@ -395,12 +409,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#5794f2",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           }
@@ -408,12 +418,12 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 0,
-        "y": 5
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 3
       },
-      "id": 1,
+      "id": 27,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
@@ -450,19 +460,267 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
-      "description": "Dernière sauvegarde connue de chaque routeur (7 derniers jours). EN RETARD : plus de 26 h.",
+      "description": "Une case par jour et par routeur. Un trou = pas de sauvegarde analysée ce jour-là.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
           "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
+            "fillOpacity": 85,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
             },
-            "inspect": false
+            "insertNulls": 129600000,
+            "lineWidth": 0,
+            "spanNulls": false
           },
+          "displayName": "${__field.labels.router}",
+          "mappings": [
+            {
+              "options": {
+                "changed": {
+                  "color": "blue",
+                  "index": 1,
+                  "text": "Modifiée"
+                },
+                "first": {
+                  "color": "#9fb3c8",
+                  "index": 2,
+                  "text": "Première sauvegarde"
+                },
+                "suspect": {
+                  "color": "#F2495C",
+                  "index": 3,
+                  "text": "Suspecte"
+                },
+                "unchanged": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "Aucun changement"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 5,
+      "options": {
+        "alignValue": "center",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "mergeValues": false,
+        "rowHeight": 0.85,
+        "showValue": "never",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"status\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> keep(columns: [\"_time\", \"_value\", \"router\"])\n  |> group(columns: [\"router\"])\n  |> sort(columns: [\"_time\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Historique par jour",
+      "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Lignes ajoutées (au-dessus de zéro) et supprimées (en dessous), par jour.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 0,
+          "displayName": "${__field.labels.router} ${__field.labels.metrique}",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*Ajoutées"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*Supprimées"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "import \"experimental\"\n\nfrom(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and (r._field == \"lines_added\" or r._field == \"lines_removed\"))\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()\n  |> map(fn: (r) => ({r with _value: if r._field == \"lines_removed\" then -r._value else r._value, metrique: if r._field == \"lines_removed\" then \"Supprimées\" else \"Ajoutées\"}))\n  |> experimental.group(mode: \"extend\", columns: [\"metrique\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Lignes modifiées par jour",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Taille du fichier de config sauvegardé. Une chute brutale peut indiquer une récupération ratée.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "shades"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 1,
+          "displayName": "${__field.labels.router}",
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -472,139 +730,139 @@
                 "value": null
               }
             ]
-          }
+          },
+          "unit": "kbytes"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "État"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "options": {
-                      "ECHEC": {
-                        "color": "red",
-                        "index": 1,
-                        "text": "ÉCHEC"
-                      },
-                      "EN RETARD": {
-                        "color": "orange",
-                        "index": 2,
-                        "text": "EN RETARD"
-                      },
-                      "OK": {
-                        "color": "green",
-                        "index": 0,
-                        "text": "OK"
-                      }
-                    },
-                    "type": "value"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Dernière sauvegarde"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Il y a"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 8
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 12
       },
-      "id": 8,
+      "id": 7,
       "options": {
-        "cellHeight": "sm",
-        "footer": {
-          "countRows": false,
-          "fields": "",
-          "reducer": [
-            "sum"
-          ],
-          "show": false
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "showHeader": true,
-        "sortBy": [
-          {
-            "desc": false,
-            "displayName": "Routeur"
-          }
-        ]
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
       },
-      "pluginVersion": "11.2.0",
       "targets": [
         {
           "datasource": {
             "type": "influxdb",
             "uid": "fg2h4oo9wupdsa"
           },
-          "query": "from(bucket: \"network\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"backup_status\" and r._field =~ /success|status|^ok$/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> last()\n  |> map(fn: (r) => {\n      age = float(v: int(v: now()) - int(v: r._time)) / 1000000000.0\n      return {router: r.router, run: r._time, age: age, state: if r._value < 1.0 then \"ECHEC\" else if age > 93600.0 then \"EN RETARD\" else \"OK\"}\n    })\n  |> group()\n  |> sort(columns: [\"router\"])",
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"size_new\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()\n  |> map(fn: (r) => ({r with _value: r._value / 1024.0}))",
           "refId": "A"
         }
       ],
-      "title": "Sauvegardes par routeur",
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "result": true,
-              "table": true
+      "title": "Taille de la config",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Une barre haute = des jours sans sauvegarde avant celle-ci (orange à partir de 2 jours).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "scheme",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
             },
-            "indexByName": {
-              "age": 3,
-              "router": 0,
-              "run": 2,
-              "state": 1
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
             },
-            "renameByName": {
-              "age": "Il y a",
-              "router": "Routeur",
-              "run": "Dernière sauvegarde",
-              "state": "État"
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
             }
-          }
+          },
+          "decimals": 0,
+          "displayName": "${__field.labels.router}",
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "suffix: j"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 12
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\" and r._field == \"days_between\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()",
+          "refId": "A"
         }
       ],
-      "type": "table"
+      "title": "Écart entre sauvegardes (jours)",
+      "type": "timeseries"
     },
     {
       "datasource": {
@@ -629,8 +887,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
-                "value": null
+                "color": "green"
               }
             ]
           }
@@ -722,12 +979,12 @@
         ]
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 8
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 20
       },
-      "id": 7,
+      "id": 24,
       "options": {
         "cellHeight": "sm",
         "footer": {
@@ -784,25 +1041,25 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
-      "description": "Les 15 dernières exécutions de scripts (mesure script_run, champ message). Le message ne doit jamais contenir de mot de passe ni de morceau de configuration.",
+      "description": "Chaque ligne modifiée, avec la partie de la configuration concernée. Une ligne très longue (plus de 120 caractères) est marquée « ⚠ longue » et s'affiche sur plusieurs lignes. Les valeurs sensibles sont masquées. Clique sur une icône d'œil pour lire une cellule en grand.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
           "custom": {
-            "align": "auto",
+            "align": "left",
             "cellOptions": {
-              "type": "auto"
+              "type": "auto",
+              "wrapText": true
             },
-            "inspect": false
+            "filterable": false,
+            "inspect": true
           },
           "mappings": [],
+          "noValue": "Aucun changement détaillé sur la période",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "#6e7681"
               }
             ]
           }
@@ -811,13 +1068,72 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Statut"
+              "options": "Date"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8b949e",
+                  "mode": "fixed"
+                }
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Routeur"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8b949e",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Signe"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
                 }
               },
               {
@@ -825,15 +1141,15 @@
                 "value": [
                   {
                     "options": {
-                      "fail": {
-                        "color": "red",
-                        "index": 1,
-                        "text": "Échec"
-                      },
-                      "ok": {
-                        "color": "green",
+                      "+": {
+                        "color": "#1f3a5f",
                         "index": 0,
-                        "text": "Succès"
+                        "text": "+ ajoutée"
+                      },
+                      "-": {
+                        "color": "#5b3a16",
+                        "index": 1,
+                        "text": "− supprimée"
                       }
                     },
                     "type": "value"
@@ -845,26 +1161,90 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Date/Heure"
+              "options": "Section"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
+                "id": "custom.width",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9fb3c8",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ligne"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 320
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Taille"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "normale": {
+                        "color": "#6e7681",
+                        "index": 1,
+                        "text": "—"
+                      },
+                      "⚠ longue": {
+                        "color": "#FF9830",
+                        "index": 0,
+                        "text": "⚠ longue"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 25
       },
-      "id": 9,
+      "id": 22,
       "options": {
-        "cellHeight": "sm",
+        "cellHeight": "md",
         "footer": {
           "countRows": false,
           "fields": "",
@@ -882,30 +1262,436 @@
             "type": "influxdb",
             "uid": "fg2h4oo9wupdsa"
           },
-          "query": "from(bucket: \"network\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"script_run\" and r._field == \"message\")\n  |> filter(fn: (r) => not exists r.test)\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 15)\n  |> keep(columns: [\"_time\", \"script\", \"status\", \"_value\"])",
+          "query": "import \"strings\"\n\nfrom(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_change\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> pivot(rowKey: [\"_time\", \"router\", \"sign\", \"idx\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"_time\", \"idx\"], desc: true)\n  |> map(fn: (r) => {\n      line = if exists r.line then (if r.line == \"\" then \"-\" else string(v: r.line)) else \"-\"\n      section = if exists r.section then (if r.section == \"\" then \"-\" else string(v: r.section)) else \"-\"\n      sign = if exists r.sign then (if r.sign == \"\" then \"?\" else string(v: r.sign)) else \"?\"\n      router = if exists r.router then string(v: r.router) else \"?\"\n      return {\n        _time: r._time,\n        Routeur: router,\n        Signe: sign,\n        Section: section,\n        Ligne: line,\n        Taille: if strings.strlen(v: line) > 120 then \"⚠ longue\" else \"normale\"\n      }\n  })",
           "refId": "A"
         }
       ],
-      "title": "Dernières exécutions",
+      "title": "Changement de conf",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Ligne": 4,
+              "Routeur": 1,
+              "Section": 3,
+              "Signe": 2,
+              "Taille": 5,
+              "_time": 0
+            },
+            "renameByName": {
+              "_time": "Date"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "id": 21,
+      "panels": [],
+      "title": "Fichier de configuration complet (lecture seule)",
+      "type": "row"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "id": 20,
+      "panels": [],
+      "title": "Historique",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Une ligne par jour et par routeur : état de la sauvegarde, lignes ajoutées et supprimées, écart avec la sauvegarde précédente. Le détail ligne par ligne est dans le tableau « Quoi a changé ».",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": true
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8b949e",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Routeur"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8b949e",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Etat"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "État"
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "changed": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "Modifiée"
+                      },
+                      "first": {
+                        "color": "#9fb3c8",
+                        "index": 2,
+                        "text": "Première sauvegarde"
+                      },
+                      "suspect": {
+                        "color": "#F2495C",
+                        "index": 3,
+                        "text": "Suspecte"
+                      },
+                      "unchanged": {
+                        "color": "#8b949e",
+                        "index": 0,
+                        "text": "Aucun changement"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ajoutees"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ajoutées"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Supprimees"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Supprimées"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Secrets"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sensibles"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8b949e"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ecart"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Écart"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8b949e"
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "suffix: j"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Nouveau"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fichier"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8b949e",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"config_diff\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, Routeur: r.router, Etat: r.status, Ajoutees: r.lines_added, Supprimees: r.lines_removed, Secrets: r.secret_changes, Ecart: r.days_between, Ancien: r.file_old, Nouveau: r.file_new, Detail: r.diff_text}))\n  |> sort(columns: [\"_time\"], desc: true)",
+          "refId": "A"
+        }
+      ],
+      "title": "Historique des changements de configuration",
       "transformations": [
         {
           "id": "organize",
           "options": {
             "excludeByName": {
-              "result": true,
-              "table": true
+              "Ancien": true,
+              "Detail": true
             },
             "indexByName": {
-              "_time": 0,
-              "_value": 3,
-              "script": 1,
-              "status": 2
+              "Ajoutees": 3,
+              "Ecart": 6,
+              "Etat": 2,
+              "Nouveau": 7,
+              "Routeur": 1,
+              "Secrets": 5,
+              "Supprimees": 4,
+              "_time": 0
             },
             "renameByName": {
-              "_time": "Date/Heure",
-              "_value": "Message",
-              "script": "Script",
-              "status": "Statut"
+              "_time": "Date"
             }
           }
         }
@@ -913,11 +1699,10 @@
       "type": "table"
     }
   ],
-  "refresh": "1m",
+  "refresh": "",
   "schemaVersion": 39,
   "tags": [
-    "noc",
-    "automation & backup"
+    "noc"
   ],
   "templating": {
     "list": [
@@ -935,14 +1720,14 @@
           "type": "influxdb",
           "uid": "fg2h4oo9wupdsa"
         },
-        "definition": "Valeurs du tag router de backup_status",
+        "definition": "Valeurs du tag router de config_diff",
         "hide": 0,
         "includeAll": true,
         "label": "Routeur",
         "multi": true,
         "name": "router",
         "options": [],
-        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"network\", tag: \"router\", predicate: (r) => r._measurement == \"backup_status\", start: -30d)",
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"network\", tag: \"router\", predicate: (r) => r._measurement == \"config_diff\", start: -90d)",
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
@@ -952,13 +1737,13 @@
     ]
   },
   "time": {
-    "from": "now-24h",
-    "to": "now"
+    "from": "now-30d",
+    "to": "now+1d"
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "3- NOC - Backup & Automation",
-  "uid": "noc-backup-automation",
-  "version": 10,
+  "title": "4- NOC - Backup & Automation",
+  "uid": "noc-config-changesv2",
+  "version": 20,
   "weekStart": ""
 }

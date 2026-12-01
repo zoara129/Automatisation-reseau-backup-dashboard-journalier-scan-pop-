@@ -1,0 +1,552 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 54,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "transparent",
+            "mode": "fixed"
+          },
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "section"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Section"
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "n°"
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "signe"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": " "
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "+": {
+                        "color": "#1f6b35",
+                        "index": 0,
+                        "text": "+"
+                      },
+                      "-": {
+                        "color": "#7a1f1f",
+                        "index": 1,
+                        "text": "-"
+                      },
+                      "~": {
+                        "color": "#a0661a",
+                        "index": 2,
+                        "text": "~"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 36
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ligne"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ligne"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": false
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "import \"strings\"\nbase = from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r.router == \"${router}\" and not exists r.test)\n  |> filter(fn: (r) => r.day == \"${dateA}\" or r.day == \"${dateB}\")\n  |> filter(fn: (r) => r._field == \"n\" or r._field == \"text\" or r._field == \"key\" or r._field == \"section\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.key and exists r.text)\n  |> group()\nkeysA = base |> filter(fn: (r) => r.day == \"${dateA}\") |> findColumn(fn: (key) => true, column: \"key\")\nkeysB = base |> filter(fn: (r) => r.day == \"${dateB}\") |> findColumn(fn: (key) => true, column: \"key\")\nremoved = base\n  |> filter(fn: (r) => r.day == \"${dateA}\")\n  |> filter(fn: (r) => not contains(value: r.key, set: keysB))\n  |> map(fn: (r) => ({r with signe: \"-\"}))\nadded = base\n  |> filter(fn: (r) => r.day == \"${dateB}\")\n  |> filter(fn: (r) => not contains(value: r.key, set: keysA))\n  |> map(fn: (r) => ({r with signe: \"+\"}))\nunion(tables: [removed, added])\n  |> filter(fn: (r) => r.section =~ /^${section:regex}$/)\n  |> filter(fn: (r) => strings.containsStr(v: strings.toLower(v: r.text), substr: strings.toLower(v: \"${search}\")))\n  |> sort(columns: [\"section\", \"signe\", \"n\"])\n  |> map(fn: (r) => ({section: r.section, n: r.n, signe: r.signe, ligne: r.text}))\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Résumé : lignes retirées (-) et ajoutées (+) entre ${dateA} et ${dateB}",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "ligne": 3,
+              "n": 1,
+              "section": 0,
+              "signe": 2
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "transparent",
+            "mode": "fixed"
+          },
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "la"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "n°"
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Config au ${dateA}"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "n°"
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": " "
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "+": {
+                        "color": "#1f6b35",
+                        "index": 0,
+                        "text": "+"
+                      },
+                      "-": {
+                        "color": "#7a1f1f",
+                        "index": 1,
+                        "text": "-"
+                      },
+                      "~": {
+                        "color": "#a0661a",
+                        "index": 2,
+                        "text": "~"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 36
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Config au ${dateB}"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 36,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 2,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "import \"strings\"\nbase = from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r.router == \"${router}\" and not exists r.test)\n  |> filter(fn: (r) => r.day == \"${dateA}\" or r.day == \"${dateB}\")\n  |> filter(fn: (r) => r._field == \"n\" or r._field == \"text\" or r._field == \"key\" or r._field == \"section\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.key and exists r.text)\n  |> group()\nkeysA = base |> filter(fn: (r) => r.day == \"${dateA}\") |> findColumn(fn: (key) => true, column: \"key\")\nkeysB = base |> filter(fn: (r) => r.day == \"${dateB}\") |> findColumn(fn: (key) => true, column: \"key\")\na = base\n  |> filter(fn: (r) => r.day == \"${dateA}\")\n  |> sort(columns: [\"n\"])\n  |> map(fn: (r) => ({r with c: if contains(value: r.key, set: keysB) then 1 else 0, cs: if contains(value: r.key, set: keysB) then 1 else 0}))\n  |> cumulativeSum(columns: [\"cs\"])\naCommon = a |> filter(fn: (r) => r.c == 1)\n  |> map(fn: (r) => ({g: r.cs, ord: 0, seq: 0, section: r.section, la: string(v: r.n), ta: \"  \" + r.text, lb: \"\", tb: \"\"}))\naOnly = a |> filter(fn: (r) => r.c == 0)\n  |> map(fn: (r) => ({r with one: 1}))\n  |> group(columns: [\"cs\"])\n  |> cumulativeSum(columns: [\"one\"])\n  |> group()\n  |> map(fn: (r) => ({g: r.cs, ord: 1, seq: r.one, section: r.section, la: string(v: r.n), ta: \"- \" + r.text, lb: \"\", tb: \"\"}))\nb = base\n  |> filter(fn: (r) => r.day == \"${dateB}\")\n  |> sort(columns: [\"n\"])\n  |> map(fn: (r) => ({r with c: if contains(value: r.key, set: keysA) then 1 else 0, cs: if contains(value: r.key, set: keysA) then 1 else 0}))\n  |> cumulativeSum(columns: [\"cs\"])\nbCommon = b |> filter(fn: (r) => r.c == 1)\n  |> map(fn: (r) => ({g: r.cs, ord: 0, seq: 0, section: r.section, la: \"\", ta: \"\", lb: string(v: r.n), tb: \"  \" + r.text}))\nbOnly = b |> filter(fn: (r) => r.c == 0)\n  |> map(fn: (r) => ({r with one: 1}))\n  |> group(columns: [\"cs\"])\n  |> cumulativeSum(columns: [\"one\"])\n  |> group()\n  |> map(fn: (r) => ({g: r.cs, ord: 1, seq: r.one, section: r.section, la: \"\", ta: \"\", lb: string(v: r.n), tb: \"+ \" + r.text}))\nunion(tables: [aCommon, aOnly, bCommon, bOnly])\n  |> group(columns: [\"g\", \"ord\", \"seq\"])\n  |> reduce(\n      identity: {la: \"\", ta: \"\", lb: \"\", tb: \"\", section: \"\"},\n      fn: (r, accumulator) => ({\n        la: if r.la != \"\" then r.la else accumulator.la,\n        ta: if r.ta != \"\" then r.ta else accumulator.ta,\n        lb: if r.lb != \"\" then r.lb else accumulator.lb,\n        tb: if r.tb != \"\" then r.tb else accumulator.tb,\n        section: if r.section != \"\" then r.section else accumulator.section\n      })\n    )\n  |> group()\n  |> sort(columns: [\"g\", \"ord\", \"seq\"])\n  |> map(fn: (r) => ({r with one: 1}))\n  |> cumulativeSum(columns: [\"one\"])\n  |> filter(fn: (r) => r.section =~ /^${section:regex}$/)\n  |> filter(fn: (r) => strings.containsStr(v: strings.toLower(v: r.ta + r.tb), substr: strings.toLower(v: \"${search}\")))\n  |> filter(fn: (r) => \"${only}\" != \"oui\" or r.ord == 1)\n  |> map(fn: (r) => ({\n      la: if r.ta != \"\" then string(v: r.one) else \"\",\n      ta: r.ta,\n      lb: if r.tb != \"\" then string(v: r.one) else \"\",\n      sb: if r.ord == 1 and r.ta != \"\" and r.tb != \"\" then \"~\" else if r.ord == 1 and r.tb != \"\" then \"+\" else if r.ord == 1 and r.ta != \"\" then \"-\" else \"\",\n      tb: r.tb\n    }))\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Comparaison ${dateA} (gauche)  /  ${dateB} (droite) - défilement synchronisé",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "la": 0,
+              "lb": 2,
+              "sb": 3,
+              "ta": 1,
+              "tb": 4
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "noc"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": "SAR-8_Tour_87",
+          "value": "SAR-8_Tour_87"
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "fg2h4oo9wupdsa"
+        },
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"network\", tag: \"router\", predicate: (r) => r._measurement == \"config_line\", start: -90d)",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Routeur",
+        "multi": false,
+        "name": "router",
+        "options": [],
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"network\", tag: \"router\", predicate: (r) => r._measurement == \"config_line\", start: -90d)",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "2026-11-09",
+          "value": "2026-11-09"
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "fg2h4oo9wupdsa"
+        },
+        "definition": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"n\" and r.router == \"${router}\" and not exists r.test)\n  |> first() |> keep(columns: [\"day\"]) |> group() |> distinct(column: \"day\")",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Date A (gauche)",
+        "multi": false,
+        "name": "dateA",
+        "options": [],
+        "query": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"n\" and r.router == \"${router}\" and not exists r.test)\n  |> first() |> keep(columns: [\"day\"]) |> group() |> distinct(column: \"day\")",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "2026-12-01",
+          "value": "2026-12-01"
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "fg2h4oo9wupdsa"
+        },
+        "definition": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"n\" and r.router == \"${router}\" and not exists r.test)\n  |> first() |> keep(columns: [\"day\"]) |> group() |> distinct(column: \"day\")",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Date B (droite)",
+        "multi": false,
+        "name": "dateB",
+        "options": [],
+        "query": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"n\" and r.router == \"${router}\" and not exists r.test)\n  |> first() |> keep(columns: [\"day\"]) |> group() |> distinct(column: \"day\")",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 2,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": false,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "fg2h4oo9wupdsa"
+        },
+        "definition": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"section\" and r.router == \"${router}\" and r.day == \"${dateB}\" and not exists r.test)\n  |> keep(columns: [\"_value\"]) |> group() |> distinct()",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Section",
+        "multi": true,
+        "name": "section",
+        "options": [],
+        "query": "from(bucket: \"network\") |> range(start: -90d)\n  |> filter(fn: (r) => r._measurement == \"config_line\" and r._field == \"section\" and r.router == \"${router}\" and r.day == \"${dateB}\" and not exists r.test)\n  |> keep(columns: [\"_value\"]) |> group() |> distinct()",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0,
+        "label": "Recherche",
+        "name": "search",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "non",
+          "value": "non"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Seulement les différences",
+        "multi": false,
+        "name": "only",
+        "options": [
+          {
+            "selected": true,
+            "text": "non",
+            "value": "non"
+          },
+          {
+            "selected": false,
+            "text": "oui",
+            "value": "oui"
+          }
+        ],
+        "query": "non,oui",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "6-NOC - Comparaison de configuration",
+  "uid": "noc-config-compare",
+  "version": 2,
+  "weekStart": ""
+}

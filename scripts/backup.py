@@ -28,9 +28,7 @@ PROMPT_RE = re.compile(r"[*!]?[AB]:(?P<name>[^#>\s]+)")
 GENERATED_RE = re.compile(r"^# Generated (?P<date>.+? UTC)\s*$", re.M)
 
 
-# ---------------------------------------------------------------------------
 # Inventaire
-# ---------------------------------------------------------------------------
 
 def load_routers():
     """Lit inventory/pops.yml -> liste de dicts {name, ip}."""
@@ -49,7 +47,7 @@ def local_name(conn, fallback):
 
 
 def resolve_name(router):
-    """Même nom que topology.py et hardware.py, pour que les tags 'router' concordent."""
+    """Même nom que hardware.py, pour que les tags 'router' concordent."""
     fallback = router.get("name", router["ip"])
     try:
         with router_connection(host=router["ip"]) as conn:
@@ -166,9 +164,7 @@ def rotate(name, keep):
         old.unlink()
 
 
-# ---------------------------------------------------------------------------
 # Sauvegarde d'un routeur
-# ---------------------------------------------------------------------------
 
 def backup_one(router, remote_path, keep, save):
     """Retourne (name, fields, erreur). 'erreur' vaut None si tout s'est bien passé."""

@@ -1,5 +1,6 @@
 import argparse
 import difflib
+import hashlib
 import re
 import sys
 from datetime import datetime, time as dtime, timedelta
@@ -18,9 +19,14 @@ FILE_RE = re.compile(r"^(?P<router>.+)_(?P<date>\d{4}-\d{2}-\d{2})_(?P<hm>\d{4})
 IGNORE_RE = re.compile(r"^\s*#\s*(Generated|Finished|Last modified|Last saved|Saved|Built on)\b", re.I)
 
 # Lignes pouvant contenir un secret : comparées (un changement de mot de passe
-# doit être détecté) mais remplacées par un texte neutre à l'affichage.
+# doit être détecté). Avec --mask, leur contenu est remplacé par un texte neutre
+# dans ce qui est STOCKÉ ; à l'écran et dans les logs, il est TOUJOURS masqué.
 SECRET_RE = re.compile(
     r"(password|community|authentication-key|privacy-key|secret|hash2?|\bkey\b|psk|passphrase|token|credential)", re.I)
+
+# MODE DE MASQUAGE DES DONNÉES STOCKÉES (InfluxDB / Grafana).
+# False par défaut : tout est stocké en clair. --mask le passe à True.
+MASK = False
 
 # Pour le détail par section : lignes sans intérêt (commentaires, echo, exit)
 COMMENT_RE = re.compile(r"^\s*(#|echo\b)")
@@ -31,10 +37,10 @@ DROP_RATIO = 0.5      # une config qui perd plus de la moitié de sa taille est 
 MAX_CHARS = 8000      # taille max du diff stocké dans InfluxDB
 MAX_PRINT = 40        # nombre de lignes de diff affichées à l'écran
 MAX_CHANGES = 300     # nombre max de lignes détaillées (section + ligne) écrites par jour et par routeur
-MAX_LINES = 5000      # nombre max de lignes du fichier complet écrites par jour et par routeur (--lines)
+MAX_LINES = 20000     # nombre max de lignes du fichier complet écrites par jour et par routeur (--lines)
 LINE_TEXT_MAX = 400   # longueur max d'une ligne stockée (le reste est coupé)
 
-# Texte long qui ressemble à une clé/un jeton : signalé pour relecture (--lines sans --write)
+# Texte long qui ressemble à une clé/un jeton : signalé pour relecture (--lines sans --write, avec --mask)
 SUSPECT_RE = re.compile(r"[A-Za-z0-9+/=_\-]{24,}")
 
 
@@ -74,24 +80,39 @@ def read_lines(path, ignore=True):
 
 
 # ---------------------------------------------------------------------------
-# Comparaison
+# Masquage
 # ---------------------------------------------------------------------------
 
-def mask(line):
-    """Garde le signe +/-/espace et cache le contenu des lignes sensibles."""
-    if SECRET_RE.search(line[1:]):
-        return line[0] + " [ligne masquée : secret]"
-    return line
-
-
-def hide(text):
-    """Pour le détail par section : si la ligne est sensible, on ne garde que le
-    mot-clé repéré (ex. "community ***"), jamais le reste de la ligne."""
+def _hide(text):
+    """Masquage TOUJOURS actif (écran, logs) : ne garde que le mot-clé repéré."""
     m = SECRET_RE.search(text)
     if m:
         return f"{m.group(1)} *** (valeur masquée)"
     return text
 
+
+def _mask_line(line):
+    """Ligne de diff (signe + texte) masquée, pour l'écran et les logs."""
+    if line and line[0] in "+- " and SECRET_RE.search(line[1:]):
+        return line[0] + " [ligne masquée : secret]"
+    return line
+
+
+def hide(text):
+    """Valeur STOCKÉE : masquée seulement avec --mask."""
+    return _hide(text) if MASK else text
+
+
+def mask(line):
+    """Ligne de diff stockée : garde le signe +/-/espace ; contenu caché seulement avec --mask."""
+    if MASK:
+        return _mask_line(line)
+    return line
+
+
+# ---------------------------------------------------------------------------
+# Comparaison
+# ---------------------------------------------------------------------------
 
 def compare(old_path, new_path, ignore=True):
     """Retourne (ajoutées, supprimées, lignes sensibles modifiées, texte, tronqué)."""
@@ -117,9 +138,8 @@ def sections(lines):
 
     Exemple : 'configure > router Base > interface "to-pe1"'.
     Les commentaires, les 'echo' et les 'exit' ne changent pas le chemin.
-    Les sections sensibles sont masquées dès l'empilement.
     """
-    stack = []   # [(indentation, texte masqué)]
+    stack = []   # [(indentation, texte)]
     paths = []
     for raw in lines:
         if not raw.strip() or COMMENT_RE.match(raw):
@@ -175,7 +195,7 @@ def load_raw(path):
 
 def mask_full(line):
     """Ligne prête à être stockée : indentation conservée (espaces insécables, pour que
-    Grafana ne les écrase pas) et contenu des lignes sensibles remplacé."""
+    Grafana ne les écrase pas). Contenu des lignes sensibles remplacé seulement avec --mask."""
     expanded = line.expandtabs(4)
     stripped = expanded.strip()
     if not stripped:
@@ -183,6 +203,47 @@ def mask_full(line):
     indent = len(expanded) - len(expanded.lstrip())
     text = hide(stripped)
     return ("\u00a0" * min(indent, 60)) + text
+
+
+def line_meta(raw_lines):
+    """Pour chaque ligne du fichier : (section, chemin, clé de comparaison).
+
+    La clé = chemin hiérarchique (d'après l'indentation) + numéro d'occurrence.
+    Elle permet à Grafana de comparer deux dates QUELCONQUES, même si des lignes ont été
+    insérées entre les deux (les numéros de ligne, eux, se décalent).
+    Les en-têtes variables (IGNORE_RE) ont une clé commune : jamais signalés comme changés.
+    Avec --mask, la clé d'une ligne sensible contient une empreinte (pas le secret).
+    """
+    metas, stack, seen = [], [], {}
+    section = "En-tete"
+    for raw in raw_lines:
+        expanded = raw.expandtabs(4)
+        s = expanded.strip()
+        indent = len(expanded) - len(expanded.lstrip())
+        if s.startswith('echo "') and s.count('"') >= 2:
+            section = s.split('"')[1]
+            stack = []
+
+        piece = s
+        if MASK and s and SECRET_RE.search(s):
+            piece = _hide(s) + "~" + hashlib.sha1(s.encode("utf-8", "replace")).hexdigest()[:8]
+
+        if not s:
+            path = f"{section} | (ligne vide)"
+        elif IGNORE_RE.match(raw):
+            path = f"{section} | (en-tete variable)"
+        elif s.startswith("#"):
+            path = f"{section} | {piece}"
+        else:
+            while stack and stack[-1][0] >= indent:
+                stack.pop()
+            stack.append((indent, piece))
+            path = " > ".join(t for _, t in stack)
+
+        n = seen.get(path, 0) + 1
+        seen[path] = n
+        metas.append((section, path, f"{path}#{n}"))
+    return metas
 
 
 def line_marks(old_path, new_path, ignore=True):
@@ -312,10 +373,12 @@ def build_change_points(res, test):
 
 
 def build_line_points(res, test):
-    """Fichier complet : un point 'config_line' par ligne (numéro, texte masqué, marque 'added').
+    """Fichier complet : un point 'config_line' par ligne.
 
-    Les lignes du jour sont écrites avec added=0/1. Les lignes de la sauvegarde précédente qui
-    ont disparu reçoivent removed=1 : même série et même horodatage, InfluxDB fusionne les champs.
+    Champs : n (numéro), text (indentation conservée), added (0/1 par rapport à la veille),
+    key / section / path (pour comparer deux dates quelconques dans Grafana).
+    Les lignes de la sauvegarde précédente qui ont disparu reçoivent removed=1 : même série et
+    même horodatage, InfluxDB fusionne les champs.
     Chaque ligne a son propre horodatage (midi + n millisecondes), donc aucun point n'en écrase un autre.
     """
     router = res["router"]
@@ -331,12 +394,17 @@ def build_line_points(res, test):
         return p, day_time(day) + timedelta(milliseconds=n), n
 
     raw = load_raw(res["path"])
+    metas = line_meta(raw)
     for i, line in enumerate(raw[:MAX_LINES]):
+        section, path, key = metas[i]
         p, when, n = make(res["day"], i)
         p = (
             p.field("n", n)
             .field("text", mask_full(line)[:LINE_TEXT_MAX])
             .field("added", 1 if i in res["added_idx"] else 0)
+            .field("key", key[:1000])
+            .field("section", section[:200])
+            .field("path", path[:1000])
             .time(when)
         )
         if test:
@@ -367,66 +435,70 @@ def show(res):
     else:
         detail = f"+{res['added']} -{res['removed']}"
         if res["secrets"]:
-            detail += f" (dont {res['secrets']} ligne(s) sensible(s) masquée(s))"
+            detail += f" (dont {res['secrets']} ligne(s) sensible(s))"
     ecart = f", {int(res['days_between'])} jour(s) d'écart" if res["days_between"] > 1 else ""
     print(f"{res['router']} {res['day']} [{res['status']}] {res['file_old']} -> {res['file_new']} : {detail}{ecart}")
     if res["status"] == "suspect":
         print(f"    /!\\ taille {res['size_old']} -> {res['size_new']} octets : récupération à vérifier")
     if res["status"] == "changed" and res["details"]:
-        # affichage par section : c'est ce qui sera écrit dans InfluxDB (config_change)
+        # affichage par section ; l'écran et les logs sont TOUJOURS masqués
         last_section = None
         for sign, section, line in res["details"][:MAX_PRINT]:
             if section != last_section:
-                print(f"    [{section}]")
+                print(f"    [{_hide(section)}]")
                 last_section = section
-            print(f"      {sign} {line}")
+            print(f"      {sign} {_hide(line)}")
         if len(res["details"]) > MAX_PRINT:
             print(f"      ... ({len(res['details']) - MAX_PRINT} ligne(s) de plus, non affichées ici)")
     elif res["status"] in ("changed", "suspect") and res["text"]:
         for line in res["text"].splitlines()[:MAX_PRINT]:
-            print(f"    {line}")
+            print(f"    {_mask_line(line)}")
 
 
 def show_lines(res):
-    """Aperçu de ce qui sera écrit avec --lines : à relire AVANT d'écrire quoi que ce soit."""
+    """Aperçu de ce qui sera écrit avec --lines. Ne montre jamais de secret à l'écran."""
     raw = load_raw(res["path"])
-    masked = [(i + 1, mask_full(line).strip("\u00a0")) for i, line in enumerate(raw)
-              if line.strip() and SECRET_RE.search(line)]
+    sens = [i + 1 for i, line in enumerate(raw) if line.strip() and SECRET_RE.search(line)]
+    print(f"    [fichier complet] {len(raw)} ligne(s), {min(len(raw), MAX_LINES)} à écrire"
+          f" ; marquées ajoutées : {len(res['added_idx'])} ; supprimées côté veille : {len(res['removed_idx'])}")
+    if len(raw) > MAX_LINES:
+        print(f"    /!\\ fichier plus long que {MAX_LINES} lignes : seules les {MAX_LINES} premières seront écrites")
+    if not MASK:
+        print(f"    /!\\ MODE NON MASQUÉ : {len(sens)} ligne(s) sensibles seront lisibles dans InfluxDB et Grafana"
+              f" (lignes {', '.join(map(str, sens[:20]))}{'...' if len(sens) > 20 else ''})")
+        return
+    print(f"    lignes MASQUÉES ({len(sens)}) : numéros {', '.join(map(str, sens[:MAX_PRINT]))}")
     suspects = []
     for i, line in enumerate(raw):
         if not line.strip() or SECRET_RE.search(line):
             continue
         for tok in SUSPECT_RE.findall(line):
             if any(c.isdigit() for c in tok) and any(c.isalpha() for c in tok):
-                suspects.append((i + 1, line.strip()))
+                suspects.append(i + 1)
                 break
-    print(f"    [fichier complet] {len(raw)} ligne(s), {min(len(raw), MAX_LINES)} à écrire"
-          f" ; marquées ajoutées : {len(res['added_idx'])} ; supprimées côté veille : {len(res['removed_idx'])}")
-    if len(raw) > MAX_LINES:
-        print(f"    /!\\ fichier plus long que {MAX_LINES} lignes : seules les {MAX_LINES} premières seront écrites")
-    print(f"    lignes MASQUÉES ({len(masked)}) : à relire, ce que Grafana affichera à leur place")
-    for n, text in masked[:MAX_PRINT]:
-        print(f"      [{n}] {text}")
     print(f"    lignes NON masquées à vérifier ({len(suspects)}) : texte long qui ressemble à une clé ou un jeton")
-    for n, text in suspects[:MAX_PRINT]:
-        print(f"      [{n}] {text[:80]}")
     if suspects:
+        print(f"      numéros : {', '.join(map(str, suspects[:MAX_PRINT]))}")
         print("    /!\\ si l'une de ces lignes contient un secret, N'ÉCRIS PAS (--write) : ajoute son mot-clé à SECRET_RE")
 
 
 def main():
+    global MASK
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true", help="écrire dans InfluxDB (sinon affichage seul)")
     ap.add_argument("--test", action="store_true", help="ajoute le tag test=true (pour nettoyer ensuite)")
     ap.add_argument("--all", action="store_true", help="tout l'historique (sinon seulement le dernier jour)")
     ap.add_argument("--raw", action="store_true", help="diagnostic : diff des 2 dernières sauvegardes sans rien ignorer")
     ap.add_argument("--lines", action="store_true",
-                    help="écrire aussi le fichier complet ligne par ligne (config_line) ; sans --write, affiche un aperçu des lignes masquées")
+                    help="écrire aussi le fichier complet ligne par ligne (config_line) pour les panneaux de comparaison")
+    ap.add_argument("--mask", action="store_true",
+                    help="masque password/community/clés dans ce qui est STOCKÉ (par défaut : tout en clair)")
     ap.add_argument("--last", type=int, default=1, metavar="N",
                     help="traiter les N derniers jours au lieu d'un seul (ex. --last 2 : veille et aujourd'hui)")
     args = ap.parse_args()
     if args.last < 1:
         sys.exit("--last doit être au moins 1")
+    MASK = args.mask
 
     if args.raw and args.write:
         sys.exit("--raw sert uniquement à regarder : ne le combine pas avec --write")
@@ -480,6 +552,8 @@ def main():
         if not args.write:
             print("\nMode affichage : rien n'a été écrit (ajoute --write pour écrire).")
         else:
+            if not MASK:
+                print("\n/!\\ Mode NON masqué : mots de passe et community stockés en clair (ajoute --mask pour les cacher).")
             if points:
                 for k in range(0, len(points), 5000):  # par paquets : fichier complet = beaucoup de points
                     write_points(points[k:k + 5000])
