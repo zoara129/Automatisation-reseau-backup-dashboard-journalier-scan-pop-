@@ -1,0 +1,4 @@
+logrotate state -- version 2
+"/home/thz/noc-monitoring/logs/backup.log" 2026-12-2-3:0:0
+"/home/thz/noc-monitoring/logs/hardware.log" 2026-12-2-3:0:0
+"/home/thz/noc-monitoring/logs/config_diff.log" 2026-12-2-3:0:0

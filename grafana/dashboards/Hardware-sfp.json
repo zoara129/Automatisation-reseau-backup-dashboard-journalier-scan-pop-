@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": 37,
+  "id": 63,
   "links": [
     {
       "asDropdown": true,
@@ -42,7 +42,7 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
-      "description": "Température la plus élevée parmi les SFP des routeurs sélectionnés (dernière mesure des 30 dernières minutes).",
+      "description": "Température la plus élevée parmi les SFP des routeurs et ports sélectionnés (dernière mesure des 30 dernières minutes).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -197,6 +197,7 @@
           "mappings": [],
           "max": 4.5,
           "min": 0,
+          "noValue": "Aucune donnée",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -267,6 +268,152 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
+      "description": "Puissance optique reçue la plus faible parmi les SFP sélectionnés. Rouge sous -16,99 dBm, orange jusqu'à -14 dBm (marge de 3 dB), vert au-delà.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "max": 0,
+          "min": -30,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -16.99
+              },
+              {
+                "color": "green",
+                "value": -14
+              }
+            ]
+          },
+          "unit": "dBm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "id": 26,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: -30m)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\" and r._field =~ /rx.*(pow|dbm)/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> last()\n  |> group()\n  |> min()",
+          "refId": "A"
+        }
+      ],
+      "title": "Puissance Rx SFP (min)",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Puissance optique émise la plus faible parmi les SFP sélectionnés. Vert : -8 dBm ou plus (normal). Orange : de -9,5 à -8 dBm (proche de l'anormal). Rouge : sous -9,5 dBm (anormal, limite basse d'un SFP 1000BASE-SX).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "max": 0,
+          "min": -15,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -9.5
+              },
+              {
+                "color": "green",
+                "value": -8
+              }
+            ]
+          },
+          "unit": "dBm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "id": 29,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: -30m)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\" and r._field =~ /tx.*(pow|dbm)/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> last()\n  |> group()\n  |> min()",
+          "refId": "A"
+        }
+      ],
+      "title": "Puissance Tx SFP (min)",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
       "description": "OK si tous les indicateurs du châssis (alimentations A/B, ventilateurs, surchauffe) valent 1 sur tous les routeurs sélectionnés.",
       "fieldConfig": {
         "defaults": {
@@ -309,8 +456,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 12,
+        "w": 4,
+        "x": 20,
         "y": 0
       },
       "id": 6,
@@ -347,17 +494,17 @@
     },
     {
       "datasource": {
-        "default": true,
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
-      "description": "Âge de la dernière mesure hardware_sfp. Au-delà de 10 minutes, le cron hardware.py a probablement un problème (collecte toutes les 5 min).",
+      "description": "Âge de la dernière mesure pour chaque type de collecte (SFP, châssis, système, cartes). Collecte toutes les 5 min : orange au-delà de 10 min, rouge au-delà de 20 min. Un type de mesure absent depuis plus d'1 h n'apparaît plus.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
           "decimals": 0,
+          "displayName": "${__field.labels._measurement}",
           "mappings": [],
           "noValue": "Aucune mesure depuis plus d'1 h",
           "thresholds": {
@@ -382,10 +529,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 4,
-        "w": 7,
-        "x": 17,
-        "y": 0
+        "h": 3,
+        "w": 16,
+        "x": 0,
+        "y": 4
       },
       "id": 7,
       "options": {
@@ -402,7 +549,7 @@
           "values": false
         },
         "showPercentChange": false,
-        "textMode": "auto",
+        "textMode": "value_and_name",
         "wideLayout": true
       },
       "pluginVersion": "11.2.0",
@@ -412,11 +559,11 @@
             "type": "influxdb",
             "uid": "fg2h4oo9wupdsa"
           },
-          "query": "from(bucket: \"network\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\")\n  |> filter(fn: (r) => not exists r.test)\n  |> keep(columns: [\"_time\"])\n  |> group()\n  |> max(column: \"_time\")\n  |> map(fn: (r) => ({_value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0}))",
+          "query": "from(bucket: \"network\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\" or r._measurement == \"hardware_chassis\" or r._measurement == \"hardware_system\" or r._measurement == \"hardware_card\")\n  |> filter(fn: (r) => not exists r.test)\n  |> keep(columns: [\"_time\", \"_measurement\"])\n  |> group(columns: [\"_measurement\"])\n  |> max(column: \"_time\")\n  |> map(fn: (r) => ({_measurement: r._measurement, _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0}))",
           "refId": "A"
         }
       ],
-      "title": "Dernière mise à jour (il y a)",
+      "title": "Fraîcheur des mesures (il y a)",
       "type": "stat"
     },
     {
@@ -424,79 +571,60 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
+      "description": "Temps depuis le dernier redémarrage de chaque routeur. Rouge sous 10 min, orange sous 24 h : un redémarrage récent est visible tout de suite.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "bars",
-            "fillOpacity": 100,
-            "gradientMode": "hue",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
+          "decimals": 1,
+          "displayName": "${__field.labels.sysname}",
           "mappings": [],
+          "noValue": "Aucune donnée",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "red",
-                "value": 80
+                "color": "orange",
+                "value": 600
+              },
+              {
+                "color": "green",
+                "value": 86400
               }
             ]
-          }
+          },
+          "unit": "s"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 3,
         "w": 8,
-        "x": 0,
+        "x": 16,
         "y": 4
       },
-      "id": 8,
+      "id": 30,
       "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "hidden",
-          "placement": "right",
-          "showLegend": false
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
       },
       "pluginVersion": "11.2.0",
       "targets": [
@@ -505,16 +633,15 @@
             "type": "influxdb",
             "uid": "fg2h4oo9wupdsa"
           },
-          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\" and r._field =~ /temp/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)",
+          "query": "from(bucket: \"network\")\n  |> range(start: -30m)\n  |> filter(fn: (r) => r._measurement == \"router\" and r._field == \"uptime\")\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.sysname, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()\n  |> group(columns: [\"sysname\"])\n  |> last()\n  |> map(fn: (r) => ({sysname: r.sysname, _value: r._value / 100.0}))",
           "refId": "A"
         }
       ],
-      "title": "Température SFP",
-      "type": "timeseries"
+      "title": "Uptime des routeurs",
+      "type": "stat"
     },
     {
       "datasource": {
-        "default": true,
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
@@ -540,23 +667,26 @@
               "viz": false
             },
             "insertNulls": false,
-            "lineInterpolation": "smooth",
-            "lineWidth": 1,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
             "pointSize": 5,
             "scaleDistribution": {
               "type": "linear"
             },
-            "showPoints": "auto",
+            "showPoints": "never",
             "spanNulls": false,
             "stacking": {
               "group": "A",
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "dashed"
             }
           },
+          "decimals": 1,
+          "displayName": "${__field.labels.router} ${__field.labels.port}",
           "mappings": [],
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -565,46 +695,127 @@
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 70
+              },
+              {
                 "color": "red",
-                "value": 80
+                "value": 90
               }
             ]
-          }
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 7
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"hardware_sfp\" and r._field =~ /temp/)\n  |> filter(fn: (r) => not exists r.test)\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> toFloat()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)",
+          "refId": "A"
+        }
+      ],
+      "title": "Température SFP",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Puissance optique Rx / Tx par SFP. Lignes pointillées : -16,99 dBm (rouge sous cette valeur) et -14 dBm.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "decimals": 1,
+          "displayName": "${__field.labels.router} ${__field.labels.port} ${__field.labels.direction}",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -16.99
+              },
+              {
+                "color": "green",
+                "value": -14
+              }
+            ]
+          },
+          "unit": "dBm"
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byName",
-              "options": "sfp_rx_power_dbm {direction=\"RX\", port=\"1/6/8\", router=\"SAR-8_Tour_87\"}"
+              "id": "byRegexp",
+              "options": ".* RX$"
             },
             "properties": [
               {
                 "id": "custom.fillOpacity",
                 "value": 25
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "sfp_tx_power_dbm {direction=\"TX\", port=\"1/6/8\", router=\"SAR-8_Tour_87\"}"
-            },
-            "properties": [
-              {
-                "id": "custom.drawStyle",
-                "value": "line"
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
               }
             ]
           }
@@ -614,19 +825,19 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 4
+        "y": 7
       },
       "id": 9,
       "options": {
         "legend": {
           "calcs": [],
-          "displayMode": "hidden",
-          "placement": "right",
-          "showLegend": false
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
-          "sort": "none"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
@@ -711,7 +922,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 4
+        "y": 7
       },
       "id": 10,
       "options": {
@@ -790,8 +1001,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
-                "value": null
+                "color": "green"
               },
               {
                 "color": "orange",
@@ -811,7 +1021,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 12
+        "y": 15
       },
       "id": 17,
       "options": {
@@ -891,8 +1101,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
-                "value": null
+                "color": "red"
               },
               {
                 "color": "yellow",
@@ -920,7 +1129,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 12
+        "y": 15
       },
       "id": 18,
       "options": {
@@ -964,8 +1173,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
-                "value": null
+                "color": "green"
               },
               {
                 "color": "red",
@@ -980,7 +1188,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 12
+        "y": 15
       },
       "id": 19,
       "options": {
@@ -1055,7 +1263,7 @@
         "h": 8,
         "w": 4,
         "x": 0,
-        "y": 20
+        "y": 23
       },
       "id": 20,
       "options": {
@@ -1127,7 +1335,7 @@
         "h": 8,
         "w": 4,
         "x": 4,
-        "y": 20
+        "y": 23
       },
       "id": 21,
       "options": {
@@ -1232,7 +1440,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 20
+        "y": 23
       },
       "id": 22,
       "options": {
@@ -1333,7 +1541,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 20
+        "y": 23
       },
       "id": 23,
       "options": {
@@ -1438,7 +1646,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 28
+        "y": 31
       },
       "id": 25,
       "options": {
@@ -1532,7 +1740,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 28
+        "y": 31
       },
       "id": 24,
       "options": {
@@ -1575,10 +1783,10 @@
         "current": {
           "selected": true,
           "text": [
-            "All"
+            "SAR-8_Tour_87"
           ],
           "value": [
-            "$__all"
+            "SAR-8_Tour_87"
           ]
         },
         "datasource": {
@@ -1587,7 +1795,7 @@
         },
         "definition": "Valeurs du tag router de hardware_chassis",
         "hide": 0,
-        "includeAll": true,
+        "includeAll": false,
         "label": "Routeur",
         "multi": true,
         "name": "router",
@@ -1607,8 +1815,8 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "4- NOC - Hardware & SFP -- Etats matérielsV1",
-  "uid": "noc-hardware-sfp-v1",
-  "version": 2,
+  "title": "5- NOC - Hardware & SFP -- Etats matériels",
+  "uid": "noc-hardware-sfp",
+  "version": 3,
   "weekStart": ""
 }

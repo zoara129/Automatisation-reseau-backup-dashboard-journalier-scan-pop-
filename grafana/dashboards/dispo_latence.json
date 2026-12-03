@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": 45,
+  "id": 66,
   "links": [
     {
       "asDropdown": true,
@@ -66,7 +66,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 0
       },
@@ -135,8 +135,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 3,
         "y": 0
       },
       "id": 2,
@@ -170,6 +170,79 @@
       ],
       "title": "Routeurs injoignables",
       "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Part des passages de ping qui ont reçu une réponse, sur 24 h, pour les routeurs sélectionnés. Un trou de collecte n'est pas compté comme une panne.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FF9830",
+                "value": 99
+              },
+              {
+                "color": "#73BF69",
+                "value": 99.9
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "id": 13,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0}))\n  |> group()\n  |> mean()\n  |> map(fn: (r) => ({_value: r._value * 100.0}))",
+          "refId": "A"
+        }
+      ],
+      "title": "Disponibilité 24 heures",
+      "type": "gauge"
     },
     {
       "datasource": {
@@ -210,8 +283,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 9,
         "y": 0
       },
       "id": 3,
@@ -283,7 +356,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 12,
         "y": 0
       },
@@ -354,8 +427,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 15,
         "y": 0
       },
       "id": 5,
@@ -429,8 +502,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 18,
         "y": 0
       },
       "id": 6,
@@ -463,6 +536,79 @@
         }
       ],
       "title": "Perte de paquets actuelle",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Âge de la dernière mesure de ping reçue, pour le routeur sélectionné le plus en retard. Rouge = la collecte ping ne reçoit plus rien d'au moins un routeur (différent de « injoignable » : ici c'est la supervision qui est muette).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FF9830",
+                "value": 3
+              },
+              {
+                "color": "#F2495C",
+                "value": 10
+              }
+            ]
+          },
+          "unit": "m"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 0
+      },
+      "id": 14,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> keep(columns: [\"_time\", \"router\"])\n  |> group(columns: [\"router\"])\n  |> max(column: \"_time\")\n  |> group()\n  |> min(column: \"_time\")\n  |> map(fn: (r) => ({_value: float(v: int(v: now()) - int(v: r._time)) / 60000000000.0}))",
+          "refId": "A"
+        }
+      ],
+      "title": "Dernier ping reçu il y a",
       "type": "stat"
     },
     {
@@ -776,6 +922,536 @@
         "type": "influxdb",
         "uid": "fg2h4oo9wupdsa"
       },
+      "description": "Une ligne par routeur sélectionné. Disponibilité sur 24 h, 7 j et 30 j (fixes) ; latence, gigue, perte et passages sans réponse sur la période affichée en haut à droite ; dernière coupure sur 30 j ; « Dernier ping » = âge de la dernière mesure reçue (collecte). La latence p95 est la valeur sous laquelle se situent 95 % des mesures.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "decimals": 2,
+          "mappings": [],
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Routeur"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "État"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "INJOIGNABLE"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "JOIGNABLE"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dispo 24 h"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F2495C"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 99
+                    },
+                    {
+                      "color": "#73BF69",
+                      "value": 99.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dispo 7 j"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F2495C"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 99
+                    },
+                    {
+                      "color": "#73BF69",
+                      "value": 99.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dispo 30 j"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F2495C"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 99
+                    },
+                    {
+                      "color": "#73BF69",
+                      "value": 99.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latence moyenne"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 50
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 150
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latence p95"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 50
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 150
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latence max"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gigue"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Perte moyenne"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 1
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 20
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Passages sans réponse"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dernière coupure"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              },
+              {
+                "id": "noValue",
+                "value": "Aucune (30 j)"
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dernier ping"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "m"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69"
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 3
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 10
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "id": 15,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Routeur"
+          }
+        ]
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "cur = from(bucket: \"network\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> group(columns: [\"router\"])\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"État\", _value: if r._value > 0 then 1.0 else 0.0}))\n\nd24 = from(bucket: \"network\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0}))\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Dispo 24 h\", _value: r._value * 100.0}))\n\nd7 = from(bucket: \"network\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0}))\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Dispo 7 j\", _value: r._value * 100.0}))\n\nd30 = from(bucket: \"network\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0}))\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Dispo 30 j\", _value: r._value * 100.0}))\n\nlm = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"average_response_ms\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Latence moyenne\", _value: r._value}))\n\nlp = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"average_response_ms\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group(columns: [\"router\"])\n  |> quantile(q: 0.95)\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Latence p95\", _value: r._value}))\n\nlx = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"maximum_response_ms\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group(columns: [\"router\"])\n  |> max()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Latence max\", _value: r._value}))\n\nlj = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"standard_deviation_ms\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Gigue\", _value: r._value}))\n\nlo = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"percent_packet_loss\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> toFloat()\n  |> group(columns: [\"router\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Perte moyenne\", _value: r._value}))\n\nfails = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> filter(fn: (r) => r._value == 0)\n  |> group(columns: [\"router\"])\n  |> count()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Passages sans réponse\", _value: float(v: r._value)}))\n\nlastDown = from(bucket: \"network\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> filter(fn: (r) => r._value == 0)\n  |> group(columns: [\"router\"])\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Dernière coupure\", _value: float(v: int(v: r._time)) / 1000000.0}))\n\nlastSeen = from(bucket: \"network\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> keep(columns: [\"_time\", \"router\"])\n  |> group(columns: [\"router\"])\n  |> max(column: \"_time\")\n  |> group()\n  |> map(fn: (r) => ({router: r.router, _field: \"Dernier ping\", _value: float(v: int(v: now()) - int(v: r._time)) / 60000000000.0}))\n\nunion(tables: [cur, d24, d7, d30, lm, lp, lx, lj, lo, fails, lastDown, lastSeen])\n  |> group()\n  |> pivot(rowKey: [\"router\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> sort(columns: [\"router\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Synthèse par routeur",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "_start": true,
+              "_stop": true,
+              "result": true,
+              "table": true
+            },
+            "indexByName": {
+              "Dernier ping": 12,
+              "Dernière coupure": 11,
+              "Dispo 24 h": 2,
+              "Dispo 30 j": 4,
+              "Dispo 7 j": 3,
+              "Gigue": 8,
+              "Latence max": 7,
+              "Latence moyenne": 5,
+              "Latence p95": 6,
+              "Passages sans réponse": 10,
+              "Perte moyenne": 9,
+              "router": 0,
+              "État": 1
+            },
+            "renameByName": {
+              "router": "Routeur"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
       "description": "Écart-type de la latence sur les 3 paquets de chaque passage. Une valeur qui monte signale une liaison instable.",
       "fieldConfig": {
         "defaults": {
@@ -835,7 +1511,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 17
+        "y": 24
       },
       "id": 10,
       "options": {
@@ -927,7 +1603,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 17
+        "y": 24
       },
       "id": 11,
       "options": {
@@ -971,6 +1647,245 @@
         }
       ],
       "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Pourcentage de passages de ping réussis, par jour (jours calés sur l'heure de Madagascar, UTC+3) et par routeur. Une barre basse = une journée avec des coupures.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 95,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "scheme",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 2,
+          "displayName": "${__field.labels.router}",
+          "mappings": [],
+          "max": 100,
+          "noValue": "Aucune donnée",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C"
+              },
+              {
+                "color": "#FF9830",
+                "value": 99
+              },
+              {
+                "color": "#73BF69",
+                "value": 99.9
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\" and r._field == \"packets_received\")\n  |> filter(fn: (r) => contains(value: r.router, set: ${router:json}))\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0}))\n  |> keep(columns: [\"_time\", \"_value\", \"router\"])\n  |> group(columns: [\"router\"])\n  |> aggregateWindow(every: 1d, offset: -3h, fn: mean, timeSrc: \"_start\", createEmpty: false)\n  |> map(fn: (r) => ({r with _value: r._value * 100.0}))",
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "30d",
+      "title": "Disponibilité par jour (30 j)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Chaque fois que l'uptime d'un routeur retombe plus bas que la mesure précédente. « Redémarrage estimé » = heure de détection moins l'uptime relevé juste après.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "Aucun redémarrage sur la période",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Détecté le"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Redémarrage estimé"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 12,
+        "y": 32
+      },
+      "id": 17,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"router\" and r._field == \"uptime\")\n  |> filter(fn: (r) => contains(value: r.sysname, set: ${router:json}))\n  |> drop(columns: [\"host\"])\n  |> group(columns: [\"sysname\"])\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with up: r._value}))\n  |> difference()\n  |> filter(fn: (r) => r._value < 0)\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 100)\n  |> map(fn: (r) => ({_time: r._time, Routeur: r.sysname, Redemarrage: time(v: int(v: r._time) - int(v: r.up) * 10000000)}))",
+          "refId": "A"
+        }
+      ],
+      "title": "Redémarrages détectés",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Redemarrage": 1,
+              "Routeur": 0,
+              "_time": 2
+            },
+            "renameByName": {
+              "Redemarrage": "Redémarrage estimé",
+              "_time": "Détecté le"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "description": "État de la règle d'alerte « Routeur injoignable » (créée par alerts.py).",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 18,
+        "y": 32
+      },
+      "id": 18,
+      "options": {
+        "alertInstanceLabelFilter": "",
+        "alertName": "Routeur injoignable",
+        "dashboardAlerts": false,
+        "groupBy": [],
+        "groupMode": "default",
+        "maxItems": 10,
+        "showInstances": true,
+        "sortOrder": 3,
+        "stateFilter": {
+          "error": true,
+          "firing": true,
+          "noData": true,
+          "normal": true,
+          "pending": true
+        },
+        "viewMode": "list"
+      },
+      "title": "Alerte « Routeur injoignable »",
+      "type": "alertlist"
     },
     {
       "datasource": {
@@ -1061,7 +1976,7 @@
         "h": 5,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 39
       },
       "id": 12,
       "options": {
@@ -1123,10 +2038,10 @@
         "current": {
           "selected": true,
           "text": [
-            "All"
+            "SAR-8_Tour_87"
           ],
           "value": [
-            "$__all"
+            "SAR-8_Tour_87"
           ]
         },
         "datasource": {
@@ -1135,7 +2050,7 @@
         },
         "definition": "Valeurs du tag router de ping",
         "hide": 0,
-        "includeAll": true,
+        "includeAll": false,
         "label": "Routeur",
         "multi": true,
         "name": "router",
@@ -1156,7 +2071,7 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "2- NOC - Disponibilité & Latence",
-  "uid": "noc-availability",
+  "uid": "noc-availabilityv1",
   "version": 3,
   "weekStart": ""
 }

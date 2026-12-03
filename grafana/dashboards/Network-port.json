@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": 35,
+  "id": 65,
   "links": [
     {
       "asDropdown": true,
@@ -1042,10 +1042,10 @@
         "current": {
           "selected": true,
           "text": [
-            "All"
+            "172.17.0.87"
           ],
           "value": [
-            "$__all"
+            "172.17.0.87"
           ]
         },
         "datasource": {
@@ -1054,7 +1054,7 @@
         },
         "definition": "import \"influxdata/influxdb/schema\"\nschema.measurementTagValues(bucket: \"network\", measurement: \"interface\", tag: \"router\")",
         "hide": 0,
-        "includeAll": true,
+        "includeAll": false,
         "label": "Routeur",
         "multi": true,
         "name": "router",
@@ -1165,8 +1165,8 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "2- NOC Network & Ports – Trafic, interfaces, capacité",
+  "title": "3- NOC Network & Ports – Trafic, interfaces, capacité",
   "uid": "noc-network-portsv2",
-  "version": 10,
+  "version": 2,
   "weekStart": ""
 }

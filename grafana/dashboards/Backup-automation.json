@@ -1296,19 +1296,6 @@
         "x": 0,
         "y": 35
       },
-      "id": 21,
-      "panels": [],
-      "title": "Fichier de configuration complet (lecture seule)",
-      "type": "row"
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 36
-      },
       "id": 20,
       "panels": [],
       "title": "Historique",
@@ -1645,7 +1632,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 37
+        "y": 36
       },
       "id": 9,
       "options": {
@@ -1710,10 +1697,10 @@
         "current": {
           "selected": true,
           "text": [
-            "All"
+            "SAR-8_Tour_87"
           ],
           "value": [
-            "$__all"
+            "SAR-8_Tour_87"
           ]
         },
         "datasource": {
@@ -1722,7 +1709,7 @@
         },
         "definition": "Valeurs du tag router de config_diff",
         "hide": 0,
-        "includeAll": true,
+        "includeAll": false,
         "label": "Routeur",
         "multi": true,
         "name": "router",
@@ -1744,6 +1731,6 @@
   "timezone": "browser",
   "title": "4- NOC - Backup & Automation",
   "uid": "noc-config-changesv2",
-  "version": 20,
+  "version": 22,
   "weekStart": ""
 }
