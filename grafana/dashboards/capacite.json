@@ -1,0 +1,1089 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Capacité et tendances de trafic sur le long terme (moyennes horaires, P95, pics)",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": 70,
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "noc"
+      ],
+      "targetBlank": false,
+      "title": "Dashboard NOC",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Plus fort débit horaire moyen (max entrant/sortant) sur la période, par routeur.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "noValue": "N/D",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3B82F6",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> group(columns: [\"router\"])\n  |> max(column: \"debit\")\n  |> keep(columns: [\"router\", \"debit\"])\n  |> group()",
+          "refId": "A"
+        }
+      ],
+      "title": "Pic de débit (par routeur)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Débit moyen sur la période (max entrant/sortant).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "noValue": "N/D",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3B82F6",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> group(columns: [\"router\"])\n  |> mean(column: \"debit\")\n  |> keep(columns: [\"router\", \"debit\"])\n  |> group()",
+          "refId": "A"
+        }
+      ],
+      "title": "Débit moyen (par routeur)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "95e percentile : 95 % du temps, le débit reste en dessous de cette valeur. Référence de dimensionnement.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "noValue": "N/D",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3B82F6",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> group(columns: [\"router\"])\n  |> quantile(q: 0.95, column: \"debit\")\n  |> keep(columns: [\"router\", \"debit\"])\n  |> group()",
+          "refId": "A"
+        }
+      ],
+      "title": "Débit P95 (par routeur)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Pic horaire divisé par la capacité du lien, max par routeur.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "noValue": "N/D",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2ECC71",
+                "value": null
+              },
+              {
+                "color": "#F59E0B",
+                "value": 60
+              },
+              {
+                "color": "#EF4444",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ncap = from(bucket: \"network\")\n  |> range(start: -1d)\n  |> filter(fn: (r) => r._measurement == \"interface\" and r._field == \"${f_speed}\")\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> group(columns: [\"router\", \"ifName\"])\n  |> last()\n  |> map(fn: (r) => ({router: r.router, ifName: r.ifName, cap: float(v: r._value) * ${f_speed_mult}.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n\nj = join(tables: {d: data |> group(columns: [\"router\", \"ifName\"]), c: cap}, on: [\"router\", \"ifName\"])\n\nj\n  |> filter(fn: (r) => r.cap > 0.0)\n  |> map(fn: (r) => ({router: r.router, util: r.debit / r.cap * 100.0}))\n  |> group(columns: [\"router\"])\n  |> max(column: \"util\")\n  |> keep(columns: [\"router\", \"util\"])\n  |> group()",
+          "refId": "A"
+        }
+      ],
+      "title": "Utilisation au pic (%)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Débit moyen par heure, entrant et sortant, par port physique.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "displayName": "${__field.name} · ${__field.labels.router} ${__field.labels.ifName}",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> keep(columns: [\"_time\", \"router\", \"ifName\", \"entrant\", \"sortant\"])\n  |> group(columns: [\"router\", \"ifName\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Trafic entrant/sortant – moyenne horaire",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Utilisation horaire en % de la capacité (max entrant/sortant). Seuils 60 % et 80 % (alerte « Usage lien > 80 % »).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMax": 100,
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          },
+          "decimals": 2,
+          "displayName": "${__field.labels.router} ${__field.labels.ifName}",
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2ECC71"
+              },
+              {
+                "color": "#F59E0B",
+                "value": 60
+              },
+              {
+                "color": "#EF4444",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ncap = from(bucket: \"network\")\n  |> range(start: -1d)\n  |> filter(fn: (r) => r._measurement == \"interface\" and r._field == \"${f_speed}\")\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> group(columns: [\"router\", \"ifName\"])\n  |> last()\n  |> map(fn: (r) => ({router: r.router, ifName: r.ifName, cap: float(v: r._value) * ${f_speed_mult}.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n\nj = join(tables: {d: data |> group(columns: [\"router\", \"ifName\"]), c: cap}, on: [\"router\", \"ifName\"])\n\nj\n  |> filter(fn: (r) => r.cap > 0.0)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, _value: r.debit / r.cap * 100.0}))\n  |> group(columns: [\"router\", \"ifName\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Utilisation des liens (%)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Plus fort débit horaire de chaque jour (heure de Madagascar). Permet de voir si les pics montent.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "displayName": "${__field.labels.router} ${__field.labels.ifName}",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "import \"timezone\"\nimport \"date\"\noption location = timezone.location(name: \"Indian/Antananarivo\")\n\ndata = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> group(columns: [\"router\", \"ifName\"])\n  |> window(every: 1d)\n  |> max(column: \"debit\")\n  |> duplicate(column: \"_start\", as: \"_time\")\n  |> window(every: inf)\n  |> keep(columns: [\"_time\", \"router\", \"ifName\", \"debit\"])\n  |> group(columns: [\"router\", \"ifName\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Pic quotidien du débit",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Débit moyen par heure de la journée (heure de Madagascar), toute la période confondue, une série par routeur. Montre l'heure de pointe.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Heure",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 8,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.9,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "auto",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xField": "heure",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "import \"timezone\"\nimport \"date\"\noption location = timezone.location(name: \"Indian/Antananarivo\")\n\ndata = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ndata\n  |> map(fn: (r) => ({router: r.router, debit: r.debit, heure: (if date.hour(t: r._time) < 10 then \"0\" else \"\") + string(v: date.hour(t: r._time))}))\n  |> group(columns: [\"router\", \"heure\"])\n  |> mean(column: \"debit\")\n  |> group()\n  |> pivot(rowKey: [\"heure\"], columnKey: [\"router\"], valueColumn: \"debit\")\n  |> sort(columns: [\"heure\"])",
+          "refId": "A"
+        }
+      ],
+      "title": "Profil par heure de la journée",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Débit moyen des 7 derniers jours comparé aux 7 jours précédents (indépendant de la plage du dashboard).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "Pas assez d'historique (14 jours nécessaires)",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "7 derniers jours"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "7 jours précédents"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Évolution (%)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#3B82F6"
+                    },
+                    {
+                      "color": "#2ECC71",
+                      "value": -20
+                    },
+                    {
+                      "color": "#F59E0B",
+                      "value": 20
+                    },
+                    {
+                      "color": "#EF4444",
+                      "value": 50
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Évolution (%)"
+          }
+        ]
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "debits = (start, stop) => from(bucket: \"network\")\n  |> range(start: start, stop: stop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ncur = debits(start: -7d, stop: now())\n  |> group(columns: [\"router\", \"ifName\"])\n  |> mean(column: \"debit\")\n  |> rename(columns: {debit: \"cur\"})\n  |> group()\n\nprev = debits(start: -14d, stop: -7d)\n  |> group(columns: [\"router\", \"ifName\"])\n  |> mean(column: \"debit\")\n  |> rename(columns: {debit: \"prev\"})\n  |> group()\n\njoin(tables: {a: cur, b: prev}, on: [\"router\", \"ifName\"])\n  |> filter(fn: (r) => r.prev > 0.0)\n  |> map(fn: (r) => ({Routeur: r.router, Interface: r.ifName, cur: r.cur, prev: r.prev, evol: (r.cur - r.prev) / r.prev * 100.0}))\n  |> sort(columns: [\"evol\"], desc: true)\n  |> rename(columns: {cur: \"7 derniers jours\", prev: \"7 jours précédents\", evol: \"Évolution (%)\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "Évolution 7 jours vs 7 jours précédents",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "fg2h4oo9wupdsa"
+      },
+      "description": "Une ligne par port physique sur la période : capacité, débit moyen, P95, pic et utilisation au pic.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capacité"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Débit moyen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Débit P95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Débit pic"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Utilisation au pic"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "from": -1.5,
+                      "result": {
+                        "index": 0,
+                        "text": "N/D"
+                      },
+                      "to": -0.5
+                    },
+                    "type": "range"
+                  }
+                ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#2ECC71"
+                    },
+                    {
+                      "color": "#F59E0B",
+                      "value": 60
+                    },
+                    {
+                      "color": "#EF4444",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 10,
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Utilisation au pic"
+          }
+        ]
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "fg2h4oo9wupdsa"
+          },
+          "query": "data = from(bucket: \"network\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"interface\" and (r._field == \"ifHCInOctets\" or r._field == \"ifHCOutOctets\"))\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> drop(columns: [\"host\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> map(fn: (r) => ({r with _value: r._value * 8.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.ifHCInOctets and exists r.ifHCOutOctets)\n  |> map(fn: (r) => ({_time: r._time, router: r.router, ifName: r.ifName, entrant: r.ifHCInOctets, sortant: r.ifHCOutOctets, debit: if r.ifHCInOctets > r.ifHCOutOctets then r.ifHCInOctets else r.ifHCOutOctets}))\n\ncap = from(bucket: \"network\")\n  |> range(start: -1d)\n  |> filter(fn: (r) => r._measurement == \"interface\" and r._field == \"${f_speed}\")\n  |> filter(fn: (r) => r.ifName =~ /${f_phys}/)\n  |> filter(fn: (r) => r.router =~ /^${router:regex}$/)\n  |> group(columns: [\"router\", \"ifName\"])\n  |> last()\n  |> map(fn: (r) => ({router: r.router, ifName: r.ifName, cap: float(v: r._value) * ${f_speed_mult}.0}))\n  |> group(columns: [\"router\", \"ifName\"])\n\nbase = data\n  |> group(columns: [\"router\", \"ifName\"])\n  |> keep(columns: [\"router\", \"ifName\", \"debit\"])\n\nmoy = base |> mean(column: \"debit\") |> rename(columns: {debit: \"moyen\"}) |> group()\np95 = base |> quantile(q: 0.95, column: \"debit\") |> rename(columns: {debit: \"p95\"}) |> group()\npic = base |> max(column: \"debit\") |> rename(columns: {debit: \"pic\"}) |> group()\n\nj1 = join(tables: {a: moy, b: p95}, on: [\"router\", \"ifName\"])\nj2 = join(tables: {a: j1, b: pic}, on: [\"router\", \"ifName\"])\n\njoin(tables: {a: j2, b: cap |> group()}, on: [\"router\", \"ifName\"])\n  |> map(fn: (r) => ({Routeur: r.router, Interface: r.ifName, Capacite: r.cap, Moyen: r.moyen, P95: r.p95, Pic: r.pic,\n      Utilisation: if r.cap > 0.0 then r.pic / r.cap * 100.0 else -1.0}))\n  |> sort(columns: [\"Utilisation\"], desc: true)\n  |> rename(columns: {Capacite: \"Capacité\", Moyen: \"Débit moyen\", P95: \"Débit P95\", Pic: \"Débit pic\", Utilisation: \"Utilisation au pic\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "Synthèse par interface",
+      "type": "table"
+    }
+  ],
+  "refresh": "30m",
+  "schemaVersion": 39,
+  "tags": [
+    "noc"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "fg2h4oo9wupdsa"
+        },
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.measurementTagValues(bucket: \"network\", measurement: \"interface\", tag: \"router\")",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Routeur",
+        "multi": true,
+        "name": "router",
+        "options": [],
+        "query": "import \"influxdata/influxdb/schema\"\nschema.measurementTagValues(bucket: \"network\", measurement: \"interface\", tag: \"router\")",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "hide": 2,
+        "label": "Champ capacité du lien",
+        "name": "f_speed",
+        "query": "ifHighSpeed",
+        "skipUrlSync": true,
+        "type": "constant"
+      },
+      {
+        "hide": 2,
+        "label": "Multiplicateur capacité vers bits/s",
+        "name": "f_speed_mult",
+        "query": "1000000",
+        "skipUrlSync": true,
+        "type": "constant"
+      },
+      {
+        "hide": 2,
+        "label": "Regex des ports physiques (ifName)",
+        "name": "f_phys",
+        "query": "\\/",
+        "skipUrlSync": true,
+        "type": "constant"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "7- NOC - Capacité & Tendances",
+  "uid": "noc-capacity-trends",
+  "version": 2,
+  "weekStart": ""
+}
